@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+
+$dsn = 'pgsql:host=localhost;port=5432;dbname=geneology';
+$pdo = new PDO($dsn, '{}', '{}', [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+]);
+
+$focalParam =$_GET['focal_ids'] ?? '';
+$focalIds = array_values(array_filter(array_map('intval', explode(',',$focalParam))));
+
+if ($focalIds === []) {
+    $focalIds =$pdo->query('SELECT id FROM persons WHERE is_focal = true')->fetchAll(PDO::FETCH_COLUMN);
+    $focalIds = array_map('intval',$focalIds);
+}
+
+$persons =$pdo->query('SELECT * FROM persons ORDER BY birth_year NULLS LAST, id')->fetchAll();
+$marriages =$pdo->query('SELECT * FROM marriages ORDER BY marriage_year NULLS LAST, id')->fetchAll();
+
+$nodes = [];$edges = [];
+
+foreach ($persons as$p) {
+    $nameParts = array_filter([$p['last_name'],
+        $p['first_name'],$p['patronymic'],
+    ]);
+    $label = implode(' ',$nameParts);
+    if (!empty($p['maiden_name']) && $p['maiden_name'] !==$p['last_name']) {
+        $label .= " ({$p['maiden_name']})";
+    }
+
+    $nodes[] = [
+        'data' => [
+            'id' => 'p_' . $p['id'],
+            'personId' => (int) $p['id'],
+            'label' => $label,
+            'gender' => $p['gender'],
+            'birthYear' => $p['birth_year'] !== null ? (int) $p['birth_year'] : null,
+            'deathYear' => $p['death_year'] !== null ? (int) $p['death_year'] : null,
+            'birthPlace' => $p['birth_place'],
+            'deathPlace' => $p['death_place'],
+            'isFocal' => in_array((int) $p['id'],$focalIds, true),
+            'presumably' => filter_var($p['presumably'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'notes' => $p['notes'],
+        ],
+    ];
+
+    if (!empty($p['father_id'])) {$edges[] = [
+        'data' => [
+            'id' => "parent_{$p['father_id']}_{$p['id']}",
+            'source' => 'p_' . $p['father_id'],
+            'target' => 'p_' . $p['id'],
+            'type' => 'parent',
+        ],
+    ];
+    }
+
+    if (!empty($p['mother_id'])) {$edges[] = [
+        'data' => [
+            'id' => "parent_{$p['mother_id']}_{$p['id']}",
+            'source' => 'p_' . $p['mother_id'],
+            'target' => 'p_' . $p['id'],
+            'type' => 'parent',
+        ],
+    ];
+    }
+}
+
+foreach ($marriages as $m) {
+    $edges[] = [
+        'data' => [
+            'id' => 'm_' . $m['id'],
+            'source' => 'p_' . $m['husband_id'],
+            'target' => 'p_' . $m['wife_id'],
+            'type' => 'marriage',
+            'year' => $m['marriage_year'] !== null ? (int) $m['marriage_year'] : null,
+            'divorceYear' => $m['divorce_year'] !== null ? (int) $m['divorce_year'] : null,
+            'status' => $m['status'],
+            'place' => $m['place'] ?? $m['registration_place'],
+            'notes' => $m['notes'],
+        ],
+    ];
+}
+
+echo json_encode([
+    'focalIds' => $focalIds,
+    'nodes' => $nodes,
+    'edges' => $edges,
+], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);

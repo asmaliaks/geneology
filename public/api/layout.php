@@ -1,0 +1,92 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+
+try {
+    $pdo = new PDO('pgsql:host=localhost;port=5432;dbname=geneology', '{}', '{}', [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS graph_layouts (
+            id SMALLINT PRIMARY KEY CHECK (id = 1),
+            layout JSONB NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )'
+    );
+
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $layout = $pdo->query('SELECT layout FROM graph_layouts WHERE id = 1')->fetchColumn();
+        echo json_encode([
+            'layout' => $layout === false ? null : json_decode($layout, true, 512, JSON_THROW_ON_ERROR),
+        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        exit;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        header('Allow: GET, POST');
+        echo json_encode(['error' => 'Method not allowed'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    try {
+        $request = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
+    } catch (JsonException $exception) {
+        throw new InvalidArgumentException('Некорректный JSON');
+    }
+    if (!is_array($request) || !is_array($request['positions'] ?? null) || $request['positions'] === []) {
+        throw new InvalidArgumentException('Некорректный список координат');
+    }
+
+    $positions = [];
+    foreach ($request['positions'] as $id => $position) {
+        if (!preg_match('/^p_[1-9]\d*$/', (string) $id)
+            || !is_array($position)
+            || !isset($position['x'], $position['y'])
+            || !is_numeric($position['x'])
+            || !is_numeric($position['y'])
+            || !is_finite((float) $position['x'])
+            || !is_finite((float) $position['y'])) {
+            throw new InvalidArgumentException('Некорректные координаты узла');
+        }
+
+        $positions[$id] = ['x' => (float) $position['x'], 'y' => (float) $position['y']];
+    }
+
+    $zoom = $request['zoom'] ?? null;
+    $pan = $request['pan'] ?? null;
+    if (!is_numeric($zoom) || !is_finite((float) $zoom) || (float) $zoom < 0.15 || (float) $zoom > 4
+        || !is_array($pan)
+        || !isset($pan['x'], $pan['y'])
+        || !is_numeric($pan['x'])
+        || !is_numeric($pan['y'])
+        || !is_finite((float) $pan['x'])
+        || !is_finite((float) $pan['y'])) {
+        throw new InvalidArgumentException('Некорректное положение графа');
+    }
+
+    $layout = json_encode([
+        'positions' => $positions,
+        'zoom' => (float) $zoom,
+        'pan' => ['x' => (float) $pan['x'], 'y' => (float) $pan['y']],
+    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+    $statement = $pdo->prepare(
+        'INSERT INTO graph_layouts (id, layout)
+         VALUES (1, CAST(:layout AS JSONB))
+         ON CONFLICT (id) DO UPDATE
+         SET layout = EXCLUDED.layout, updated_at = CURRENT_TIMESTAMP'
+    );
+    $statement->execute(['layout' => $layout]);
+
+    echo json_encode(['saved' => true], JSON_UNESCAPED_UNICODE);
+} catch (InvalidArgumentException $exception) {
+    http_response_code(400);
+    echo json_encode(['error' => $exception->getMessage()], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $exception) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Не удалось обработать расположение графа'], JSON_UNESCAPED_UNICODE);
+}
