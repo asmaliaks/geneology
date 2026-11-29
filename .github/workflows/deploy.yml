@@ -1,4 +1,4 @@
-name: deploy.yml
+name: deploy
 
 on:
   push:
@@ -22,25 +22,29 @@ jobs:
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |
-          cat << 'EOF' > .env
-          DB_HOST=${DB_HOST}
-          DB_PORT=${DB_PORT}
-          DB_NAME=${DB_NAME}
-          DB_USER=${DB_USER}
-          DB_PASSWORD=${DB_PASSWORD}
+          cat << EOF > .env
+          DB_HOST="${DB_HOST}"
+          DB_PORT="${DB_PORT}"
+          DB_NAME="${DB_NAME}"
+          DB_USER="${DB_USER}"
+          DB_PASSWORD="${DB_PASSWORD}"
           EOF
 
-      - name: Upload .env to server over SSH
-        if: ${{ env.SSH_HOST != '' && env.SSH_USER != '' && env.SSH_PRIVATE_KEY != '' }}
+      - name: Deploy code and .env to Termux over SSH
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '8022' }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          REMOTE_ENV_PATH: /data/data/com.termux/files/home/www/geneology/.env
+          REMOTE_DIR: /data/data/com.termux/files/home/www/geneology
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" "mkdir -p \"\$(dirname \"$REMOTE_ENV_PATH\")\""
-          scp -P "$SSH_PORT" -o StrictHostKeyChecking=accept-new .env "$SSH_USER@$SSH_HOST:$REMOTE_ENV_PATH"
+
+          ssh -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" "mkdir -p \"$REMOTE_DIR\""
+
+          tar --exclude='.git' --exclude='.env' -cf - . | ssh -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" "tar -xf - -C \"$REMOTE_DIR\""
+          scp -P "$SSH_PORT" -o StrictHostKeyChecking=accept-new .env "$SSH_USER@$SSH_HOST:$REMOTE_DIR/.env"
+
+          ssh -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" "pkill -f php-fpm || true; php-fpm"
