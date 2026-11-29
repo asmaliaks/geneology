@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
+
 function loadEnv(string $path): void
 {
     if (!is_file($path) || !is_readable($path)) {
@@ -36,38 +37,56 @@ function env(string $key, mixed $default = null): mixed
     $val = getenv($key);
     return $val !== false ? $val : $default;
 }
-loadEnv(__DIR__ . '/.env');
-$host = env('DB_HOST', '127.0.0.1');
-$port = env('DB_PORT', '5432');
-$db   = env('DB_NAME', '');
-$user = env('DB_USER', '');
-$pass = env('DB_PASSWORD', '');
 
-$dsn = sprintf('pgsql:host=%s;port=%s;dbname=geneology', $host, $port);
-$pdo = new PDO($dsn, "$user", "$pass", [
+// Ищем .env в public/api, public и корне проекта
+foreach ([__DIR__ . '/.env', dirname(__DIR__) . '/.env', dirname(__DIR__, 2) . '/.env'] as $envPath) {
+    if (is_file($envPath)) {
+        loadEnv($envPath);
+        break;
+    }
+}
+
+$host = (string) env('DB_HOST', '127.0.0.1');
+$port = (string) env('DB_PORT', '5432');
+$db   = (string) env('DB_NAME', 'geneology');
+$user = (string) env('DB_USER', '');
+$pass = (string) env('DB_PASSWORD', '');
+
+if ($user === '' || $user === '{}') {
+    $user = 'root';
+}
+if ($db === '') {
+    $db = 'geneology';
+}
+
+$dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s', $host, $port, $db);
+$pdo = new PDO($dsn, $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 ]);
 
-$focalParam =$_GET['focal_ids'] ?? '';
-$focalIds = array_values(array_filter(array_map('intval', explode(',',$focalParam))));
+$focalParam = $_GET['focal_ids'] ?? '';
+$focalIds = array_values(array_filter(array_map('intval', explode(',', $focalParam))));
 
 if ($focalIds === []) {
-    $focalIds =$pdo->query('SELECT id FROM persons WHERE is_focal = true')->fetchAll(PDO::FETCH_COLUMN);
-    $focalIds = array_map('intval',$focalIds);
+    $focalIds = $pdo->query('SELECT id FROM persons WHERE is_focal = true')->fetchAll(PDO::FETCH_COLUMN);
+    $focalIds = array_map('intval', $focalIds);
 }
 
-$persons =$pdo->query('SELECT * FROM persons ORDER BY birth_year NULLS LAST, id')->fetchAll();
-$marriages =$pdo->query('SELECT * FROM marriages ORDER BY marriage_year NULLS LAST, id')->fetchAll();
+$persons = $pdo->query('SELECT * FROM persons ORDER BY birth_year NULLS LAST, id')->fetchAll();
+$marriages = $pdo->query('SELECT * FROM marriages ORDER BY marriage_year NULLS LAST, id')->fetchAll();
 
-$nodes = [];$edges = [];
+$nodes = [];
+$edges = [];
 
-foreach ($persons as$p) {
-    $nameParts = array_filter([$p['last_name'],
-        $p['first_name'],$p['patronymic'],
+foreach ($persons as $p) {
+    $nameParts = array_filter([
+        $p['last_name'],
+        $p['first_name'],
+        $p['patronymic'],
     ]);
-    $label = implode(' ',$nameParts);
-    if (!empty($p['maiden_name']) && $p['maiden_name'] !==$p['last_name']) {
+    $label = implode(' ', $nameParts);
+    if (!empty($p['maiden_name']) && $p['maiden_name'] !== $p['last_name']) {
         $label .= " ({$p['maiden_name']})";
     }
 
@@ -81,30 +100,32 @@ foreach ($persons as$p) {
             'deathYear' => $p['death_year'] !== null ? (int) $p['death_year'] : null,
             'birthPlace' => $p['birth_place'],
             'deathPlace' => $p['death_place'],
-            'isFocal' => in_array((int) $p['id'],$focalIds, true),
+            'isFocal' => in_array((int) $p['id'], $focalIds, true),
             'presumably' => filter_var($p['presumably'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'notes' => $p['notes'],
         ],
     ];
 
-    if (!empty($p['father_id'])) {$edges[] = [
-        'data' => [
-            'id' => "parent_{$p['father_id']}_{$p['id']}",
-            'source' => 'p_' . $p['father_id'],
-            'target' => 'p_' . $p['id'],
-            'type' => 'parent',
-        ],
-    ];
+    if (!empty($p['father_id'])) {
+        $edges[] = [
+            'data' => [
+                'id' => "parent_{$p['father_id']}_{$p['id']}",
+                'source' => 'p_' . $p['father_id'],
+                'target' => 'p_' . $p['id'],
+                'type' => 'parent',
+            ],
+        ];
     }
 
-    if (!empty($p['mother_id'])) {$edges[] = [
-        'data' => [
-            'id' => "parent_{$p['mother_id']}_{$p['id']}",
-            'source' => 'p_' . $p['mother_id'],
-            'target' => 'p_' . $p['id'],
-            'type' => 'parent',
-        ],
-    ];
+    if (!empty($p['mother_id'])) {
+        $edges[] = [
+            'data' => [
+                'id' => "parent_{$p['mother_id']}_{$p['id']}",
+                'source' => 'p_' . $p['mother_id'],
+                'target' => 'p_' . $p['id'],
+                'type' => 'parent',
+            ],
+        ];
     }
 }
 
