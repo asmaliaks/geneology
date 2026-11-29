@@ -4,7 +4,47 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 
 try {
-    $pdo = new PDO('pgsql:host=localhost;port=5432;dbname=geneology', '{}', '{}', [
+    function loadEnv(string $path): void
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            return;
+        }
+
+        $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+                continue;
+            }
+
+            [$name, $value] = explode('=', $line, 2);
+            $name = trim($name);
+            $value = trim($value, " \t\n\r\0\x0B\"'");
+
+            $_ENV[$name] = $value;
+            $_SERVER[$name] = $value;
+            putenv("$name=$value");
+        }
+    }
+
+    function env(string $key, mixed $default = null): mixed
+    {
+        if (array_key_exists($key, $_ENV)) {
+            return $_ENV[$key];
+        }
+        if (array_key_exists($key, $_SERVER)) {
+            return $_SERVER[$key];
+        }
+        $val = getenv($key);
+        return $val !== false ? $val : $default;
+    }
+    loadEnv(__DIR__ . '/.env');
+    $host = env('DB_HOST', '127.0.0.1');
+    $port = env('DB_PORT', '5432');
+    $db   = env('DB_NAME', '');
+    $user = env('DB_USER', '');
+    $pass = env('DB_PASSWORD', '');
+    $pdo = new PDO(sprintf('pgsql:host=%s;port=%s;dbname=geneology', $host, $port), "$user", "$pass", [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
