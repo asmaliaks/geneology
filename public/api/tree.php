@@ -38,7 +38,7 @@ function env(string $key, mixed $default = null): mixed
     return $val !== false ? $val : $default;
 }
 
-// Ищем .env в public/api, public и корне проекта
+// Шукаем .env у public/api, public і корані праекта
 foreach ([__DIR__ . '/.env', dirname(__DIR__) . '/.env', dirname(__DIR__, 2) . '/.env'] as $envPath) {
     if (is_file($envPath)) {
         loadEnv($envPath);

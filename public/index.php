@@ -2,11 +2,11 @@
 declare(strict_types=1);
 ?>
 <!doctype html>
-<html lang="ru">
+<html lang="be">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Генеалогический граф</title>
+    <title>Генеалагічны граф</title>
     <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.29.2/dist/cytoscape.min.js"></script>
     <style>
         * { box-sizing: border-box; }
@@ -83,19 +83,19 @@ declare(strict_types=1);
 </head>
 <body>
 <header>
-    <div class="title">Geneology — граф связей</div>
+    <div class="title">Geneology — граф роднасных сувязяў</div>
     <div class="legend">
         <span><i class="dot" style="background:#38bdf8"></i>М</span>
         <span><i class="dot" style="background:#f472b6"></i>Ж</span>
-        <span><i class="dot" style="background:#94a3b8"></i>Не указан</span>
+        <span><i class="dot" style="background:#94a3b8"></i>Не пазначана</span>
         <span><i class="dot" style="background:#facc15"></i>Фокус</span>
-        <span><i class="dot" style="background:#f59e0b"></i>Предположительно</span>
+        <span><i class="dot" style="background:#f59e0b"></i>Меркавана</span>
     </div>
     <div class="controls">
-        <button id="btn-fit">Вписать всё</button>
-        <button id="btn-focal">К фокусным</button>
-        <button id="btn-layout">Пересобрать</button>
-        <button id="btn-save-layout">Сохранить</button>
+        <button id="btn-fit">Паказаць увесь граф</button>
+        <button id="btn-focal">Да фокусных асоб</button>
+        <button id="btn-layout">Перабудаваць</button>
+        <button id="btn-save-layout">Захаваць</button>
         <span id="layout-status" role="status" aria-live="polite"></span>
     </div>
 </header>
@@ -136,22 +136,22 @@ declare(strict_types=1);
             });
 
         const badges = [
-            data.isFocal ? '<span class="badge">Фокусная персона</span>' : '',
-            data.presumably ? '<span class="badge badge-presumably">Предположительно</span>' : '',
+            data.isFocal ? '<span class="badge">Фокусная асоба</span>' : '',
+            data.presumably ? '<span class="badge badge-presumably">Меркавана</span>' : '',
         ].filter(Boolean).join('');
 
         detailsEl.innerHTML = `
         ${badges ? `<div class="badges">${badges}</div>` : ''}
-        <h2 style="margin:0 0 12px;font-size:18px;">${data.label || 'Без имени'}</h2>
-        <div class="card-field"><div class="card-label">Достоверность</div><div class="card-value">${data.presumably ? 'Предположительно (presumably)' : 'Подтверждено'}</div></div>
-        <div class="card-field"><div class="card-label">Годы</div><div class="card-value">${formatYears(data.birthYear, data.deathYear)}</div></div>
-        <div class="card-field"><div class="card-label">Место рождения</div><div class="card-value">${data.birthPlace || '—'}</div></div>
-        <div class="card-field"><div class="card-label">Место смерти</div><div class="card-value">${data.deathPlace || '—'}</div></div>
+        <h2 style="margin:0 0 12px;font-size:18px;">${data.label || 'Без імя'}</h2>
+        <div class="card-field"><div class="card-label">Дакладнасць</div><div class="card-value">${data.presumably ? 'Меркавана' : 'Пацверджана'}</div></div>
+        <div class="card-field"><div class="card-label">Гады</div><div class="card-value">${formatYears(data.birthYear, data.deathYear)}</div></div>
+        <div class="card-field"><div class="card-label">Месца нараджэння</div><div class="card-value">${data.birthPlace || '—'}</div></div>
+        <div class="card-field"><div class="card-label">Месца смерці</div><div class="card-value">${data.deathPlace || '—'}</div></div>
         <div class="card-field"><div class="card-label">Пол</div><div class="card-value">${data.gender || 'U'}</div></div>
-        <div class="card-field"><div class="card-label">Родители</div><div class="card-value">${incomingParents.length ? incomingParents.join('<br>') : '—'}</div></div>
-        <div class="card-field"><div class="card-label">Браки / партнёры</div><div class="card-value">${marriages.length ? marriages.join('<br>') : '—'}</div></div>
-        <div class="card-field"><div class="card-label">Дети</div><div class="card-value">${children.length ? children.join('<br>') : '—'}</div></div>
-        <div class="card-field"><div class="card-label">Заметки</div><div class="card-value">${data.notes ? data.notes : '—'}</div></div>
+        <div class="card-field"><div class="card-label">Бацькі</div><div class="card-value">${incomingParents.length ? incomingParents.join('<br>') : '—'}</div></div>
+        <div class="card-field"><div class="card-label">Шлюбы / партнёры</div><div class="card-value">${marriages.length ? marriages.join('<br>') : '—'}</div></div>
+        <div class="card-field"><div class="card-label">Дзеці</div><div class="card-value">${children.length ? children.join('<br>') : '—'}</div></div>
+        <div class="card-field"><div class="card-label">Заўвагі</div><div class="card-value">${data.notes ? data.notes : '—'}</div></div>
       `;
     }
 
@@ -160,13 +160,13 @@ declare(strict_types=1);
         const t = cy.getElementById(data.target).data('label') || data.target;
         const isMarriage = data.type === 'marriage';
         detailsEl.innerHTML = `
-        <h2 style="margin:0 0 12px;font-size:18px;">${isMarriage ? 'Брак / союз' : 'Родитель → ребёнок'}</h2>
-        <div class="card-field"><div class="card-label">Участники</div><div class="card-value">${s} — ${t}</div></div>
+        <h2 style="margin:0 0 12px;font-size:18px;">${isMarriage ? 'Шлюб / саюз' : 'Бацька або маці → дзіця'}</h2>
+        <div class="card-field"><div class="card-label">Удзельнікі</div><div class="card-value">${s} — ${t}</div></div>
         ${isMarriage ? `
           <div class="card-field"><div class="card-label">Статус</div><div class="card-value">${data.status || '—'}</div></div>
-          <div class="card-field"><div class="card-label">Годы</div><div class="card-value">${[data.year, data.divorceYear].filter(Boolean).join(' – ') || '—'}</div></div>
-          <div class="card-field"><div class="card-label">Место</div><div class="card-value">${data.place || '—'}</div></div>
-          <div class="card-field"><div class="card-label">Заметки</div><div class="card-value">${data.notes || '—'}</div></div>
+          <div class="card-field"><div class="card-label">Гады</div><div class="card-value">${[data.year, data.divorceYear].filter(Boolean).join(' – ') || '—'}</div></div>
+          <div class="card-field"><div class="card-label">Месца</div><div class="card-value">${data.place || '—'}</div></div>
+          <div class="card-field"><div class="card-label">Заўвагі</div><div class="card-value">${data.notes || '—'}</div></div>
         ` : ''}
       `;
     }
@@ -226,7 +226,7 @@ declare(strict_types=1);
                 }
             });
 
-            // Предки ниже корневого/фокусного узла, потомки выше
+            // Продкі ніжэй за каранёвы/фокусны вузел, нашчадкі вышэй
             (parentsByChild.get(id) || []).forEach(paId => {
                 const nextLvl = lvl + 1;
                 const prev = levelById.get(paId);
@@ -384,7 +384,7 @@ declare(strict_types=1);
         if (!cy) return;
 
         saveLayoutButton.disabled = true;
-        layoutStatusEl.textContent = 'Сохранение...';
+        layoutStatusEl.textContent = 'Захаванне...';
 
         try {
             const positions = {};
@@ -405,9 +405,9 @@ declare(strict_types=1);
                 throw new Error(`HTTP ${response.status}`);
             }
 
-            layoutStatusEl.textContent = 'Сохранено';
+            layoutStatusEl.textContent = 'Захавана';
         } catch (err) {
-            layoutStatusEl.textContent = `Не удалось сохранить: ${err.message}`;
+            layoutStatusEl.textContent = `Не ўдалося захаваць: ${err.message}`;
         } finally {
             saveLayoutButton.disabled = false;
         }
@@ -416,12 +416,12 @@ declare(strict_types=1);
     async function init() {
         try {
             if (typeof cytoscape === 'undefined') {
-                throw new Error('Не загрузилась библиотека cytoscape');
+                throw new Error('Не загрузілася бібліятэка Cytoscape');
             }
 
             const res = await fetch('/api/tree.php');
             if (!res.ok) {
-                throw new Error(`Ошибка загрузки /api/tree.php: HTTP ${res.status}`);
+                throw new Error(`Памылка загрузкі /api/tree.php: HTTP ${res.status}`);
             }
 
             rawGraph = await res.json();
@@ -438,7 +438,7 @@ declare(strict_types=1);
             }
 
             if (!Array.isArray(rawGraph.nodes) || rawGraph.nodes.length === 0) {
-                detailsEl.innerHTML = '<div class="muted">В ответе /api/tree.php нет узлов (nodes пуст).</div>';
+                detailsEl.innerHTML = '<div class="muted">У адказе /api/tree.php няма вузлоў (nodes пусты).</div>';
                 return;
             }
 
@@ -560,17 +560,17 @@ declare(strict_types=1);
                     cy.zoom(Math.max(cy.minZoom(), Math.min(cy.maxZoom(), savedLayout.zoom)));
                     cy.pan(savedLayout.pan);
                 }
-                layoutStatusEl.textContent = 'Загружено сохранённое расположение';
+                layoutStatusEl.textContent = 'Загружана захаванае размяшчэнне';
             } else {
                 runLayout();
             }
 
             if (layoutLoadError) {
-                layoutStatusEl.textContent = `Не удалось загрузить сохранение: ${layoutLoadError.message}`;
+                layoutStatusEl.textContent = `Не ўдалося загрузіць захаванае размяшчэнне: ${layoutLoadError.message}`;
             }
             renderPersonCard(rawGraph.nodes[0].data);
         } catch (err) {
-            detailsEl.innerHTML = `<div class="muted">Ошибка: ${err.message}</div>`;
+            detailsEl.innerHTML = `<div class="muted">Памылка: ${err.message}</div>`;
         }
     }
 

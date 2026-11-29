@@ -75,10 +75,10 @@ try {
     try {
         $request = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
     } catch (JsonException $exception) {
-        throw new InvalidArgumentException('Некорректный JSON');
+        throw new InvalidArgumentException('Некарэктны JSON');
     }
     if (!is_array($request) || !is_array($request['positions'] ?? null) || $request['positions'] === []) {
-        throw new InvalidArgumentException('Некорректный список координат');
+        throw new InvalidArgumentException('Некарэктны спіс каардынат');
     }
 
     $positions = [];
@@ -90,7 +90,7 @@ try {
             || !is_numeric($position['y'])
             || !is_finite((float) $position['x'])
             || !is_finite((float) $position['y'])) {
-            throw new InvalidArgumentException('Некорректные координаты узла');
+            throw new InvalidArgumentException('Некарэктныя каардынаты вузла');
         }
 
         $positions[$id] = ['x' => (float) $position['x'], 'y' => (float) $position['y']];
@@ -105,7 +105,7 @@ try {
         || !is_numeric($pan['y'])
         || !is_finite((float) $pan['x'])
         || !is_finite((float) $pan['y'])) {
-        throw new InvalidArgumentException('Некорректное положение графа');
+        throw new InvalidArgumentException('Некарэктнае размяшчэнне графа');
     }
 
     $layout = json_encode([
@@ -128,5 +128,5 @@ try {
     echo json_encode(['error' => $exception->getMessage()], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $exception) {
     http_response_code(500);
-    echo json_encode(['error' => 'Не удалось обработать расположение графа'], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['error' => 'Не ўдалося апрацаваць размяшчэнне графа'], JSON_UNESCAPED_UNICODE);
 }
