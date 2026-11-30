@@ -38,7 +38,45 @@ try {
         $val = getenv($key);
         return $val !== false ? $val : $default;
     }
-    loadEnv(__DIR__ . '/.env');
+    foreach ([__DIR__ . '/.env', dirname(__DIR__) . '/.env', dirname(__DIR__, 2) . '/.env'] as $envPath) {
+        if (is_file($envPath)) {
+            loadEnv($envPath);
+            break;
+        }
+    }
+
+    $method = $_SERVER['REQUEST_METHOD'];
+    if ($method !== 'GET' && $method !== 'POST') {
+        http_response_code(405);
+        header('Allow: GET, POST');
+        echo json_encode(['error' => 'Method not allowed'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $request = null;
+    if ($method === 'POST') {
+        try {
+            $request = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Некарэктны JSON');
+        }
+        if (!is_array($request)) {
+            throw new InvalidArgumentException('Некарэктны JSON');
+        }
+
+        $adminPass = env('ADMIN_PASS');
+        if (!is_string($adminPass) || $adminPass === '') {
+            http_response_code(500);
+            echo json_encode(['error' => 'Пароль адміністратара не наладжаны'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if (!isset($request['password']) || !is_string($request['password']) || !hash_equals($adminPass, $request['password'])) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Пароль не супадае'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
+
     $host = env('DB_HOST', '127.0.0.1');
     $port = env('DB_PORT', '5432');
     $db   = env('DB_NAME', '');
@@ -57,7 +95,7 @@ try {
         )'
     );
 
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if ($method === 'GET') {
         $layout = $pdo->query('SELECT layout FROM graph_layouts WHERE id = 1')->fetchColumn();
         echo json_encode([
             'layout' => $layout === false ? null : json_decode($layout, true, 512, JSON_THROW_ON_ERROR),
@@ -65,19 +103,7 @@ try {
         exit;
     }
 
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
-        header('Allow: GET, POST');
-        echo json_encode(['error' => 'Method not allowed'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    try {
-        $request = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
-    } catch (JsonException $exception) {
-        throw new InvalidArgumentException('Некарэктны JSON');
-    }
-    if (!is_array($request) || !is_array($request['positions'] ?? null) || $request['positions'] === []) {
+    if (!is_array($request['positions'] ?? null) || $request['positions'] === []) {
         throw new InvalidArgumentException('Некарэктны спіс каардынат');
     }
 

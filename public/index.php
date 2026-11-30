@@ -383,6 +383,9 @@ declare(strict_types=1);
     async function saveLayout() {
         if (!cy) return;
 
+        const password = window.prompt('Увядзіце пароль для захавання размяшчэння:');
+        if (password === null) return;
+
         saveLayoutButton.disabled = true;
         layoutStatusEl.textContent = 'Захаванне...';
 
@@ -396,11 +399,17 @@ declare(strict_types=1);
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    password,
                     positions,
                     zoom: cy.zoom(),
                     pan: cy.pan(),
                 }),
             });
+            if (response.status === 401) {
+                window.alert('Пароль не супадае');
+                layoutStatusEl.textContent = '';
+                return;
+            }
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
