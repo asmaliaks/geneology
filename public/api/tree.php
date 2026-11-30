@@ -86,7 +86,7 @@ foreach ($persons as $p) {
         $p['patronymic'],
     ]);
     $label = implode(' ', $nameParts);
-    if (!empty($p['maiden_name']) && $p['maiden_name'] !== $p['last_name']) {
+    if (!empty($p['maiden_name'])) {
         $label .= " ({$p['maiden_name']})";
     }
 
