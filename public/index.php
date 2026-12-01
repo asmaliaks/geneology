@@ -122,19 +122,22 @@ declare(strict_types=1);
     function renderScanLink(scanLink) {
         if (!scanLink) return '';
 
-        const value = String(scanLink);
-        const safeValue = value.replace(/[&<>"']/g, char => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;',
-        })[char]);
-        const link = /^https?:\/\//i.test(value)
-            ? `<a href="${safeValue}" target="_blank" rel="noopener noreferrer">${safeValue}</a>`
-            : safeValue;
+        const links = String(scanLink).trim().split(/\s+/).filter(Boolean).map(value => {
+            const safeValue = value.replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            })[char]);
+            return /^https?:\/\//i.test(value)
+                ? `<a href="${safeValue}" target="_blank" rel="noopener noreferrer">${safeValue}</a>`
+                : safeValue;
+        });
 
-        return `<div class="card-field"><div class="card-label">Скан</div><div class="card-value">${link}</div></div>`;
+        return links.length
+            ? `<div class="card-field"><div class="card-label">Скан</div><div class="card-value">${links.join('<br>')}</div></div>`
+            : '';
     }
 
     function renderPersonCard(data) {
