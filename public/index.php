@@ -143,6 +143,7 @@ declare(strict_types=1);
         detailsEl.innerHTML = `
         ${badges ? `<div class="badges">${badges}</div>` : ''}
         <h2 style="margin:0 0 12px;font-size:18px;">${data.label || 'Без імя'}</h2>
+        <div class="card-field"><div class="card-label">Database ID</div><div class="card-value">${data.id}</div></div>
         <div class="card-field"><div class="card-label">Дакладнасць</div><div class="card-value">${data.presumably ? 'Меркавана' : 'Пацверджана'}</div></div>
         <div class="card-field"><div class="card-label">Гады</div><div class="card-value">${formatYears(data.birthYear, data.deathYear)}</div></div>
         <div class="card-field"><div class="card-label">Месца нараджэння</div><div class="card-value">${data.birthPlace || '—'}</div></div>
