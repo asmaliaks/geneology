@@ -133,6 +133,7 @@ foreach ($marriages as $m) {
     $edges[] = [
         'data' => [
             'id' => 'm_' . $m['id'],
+            'marriageId' => (int) $m['id'],
             'source' => 'p_' . $m['husband_id'],
             'target' => 'p_' . $m['wife_id'],
             'type' => 'marriage',

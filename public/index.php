@@ -143,7 +143,7 @@ declare(strict_types=1);
         detailsEl.innerHTML = `
         ${badges ? `<div class="badges">${badges}</div>` : ''}
         <h2 style="margin:0 0 12px;font-size:18px;">${data.label || 'Без імя'}</h2>
-        <div class="card-field"><div class="card-label">Database ID</div><div class="card-value">${data.id}</div></div>
+        <div class="card-field"><div class="card-label">Database ID</div><div class="card-value">${data.personId}</div></div>
         <div class="card-field"><div class="card-label">Дакладнасць</div><div class="card-value">${data.presumably ? 'Меркавана' : 'Пацверджана'}</div></div>
         <div class="card-field"><div class="card-label">Гады</div><div class="card-value">${formatYears(data.birthYear, data.deathYear)}</div></div>
         <div class="card-field"><div class="card-label">Месца нараджэння</div><div class="card-value">${data.birthPlace || '—'}</div></div>
@@ -162,6 +162,7 @@ declare(strict_types=1);
         const isMarriage = data.type === 'marriage';
         detailsEl.innerHTML = `
         <h2 style="margin:0 0 12px;font-size:18px;">${isMarriage ? 'Шлюб / саюз' : 'Бацька або маці → дзіця'}</h2>
+        ${isMarriage ? `<div class="card-field"><div class="card-label">Database ID</div><div class="card-value">${data.marriageId}</div></div>` : ''}
         <div class="card-field"><div class="card-label">Удзельнікі</div><div class="card-value">${s} — ${t}</div></div>
         ${isMarriage ? `
           <div class="card-field"><div class="card-label">Статус</div><div class="card-value">${data.status || '—'}</div></div>
