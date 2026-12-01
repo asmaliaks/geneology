@@ -119,6 +119,24 @@ declare(strict_types=1);
         return `${b ?? '?'} – ${d ?? ''}`;
     }
 
+    function renderScanLink(scanLink) {
+        if (!scanLink) return '';
+
+        const value = String(scanLink);
+        const safeValue = value.replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;',
+        })[char]);
+        const link = /^https?:\/\//i.test(value)
+            ? `<a href="${safeValue}" target="_blank" rel="noopener noreferrer">${safeValue}</a>`
+            : safeValue;
+
+        return `<div class="card-field"><div class="card-label">Скан</div><div class="card-value">${link}</div></div>`;
+    }
+
     function renderPersonCard(data) {
         const incomingParents = cy.edges(`[target = "${data.id}"][type = "parent"]`)
             .map(e => e.source().data('label'));
@@ -153,6 +171,7 @@ declare(strict_types=1);
         <div class="card-field"><div class="card-label">Шлюбы / партнёры</div><div class="card-value">${marriages.length ? marriages.join('<br>') : '—'}</div></div>
         <div class="card-field"><div class="card-label">Дзеці</div><div class="card-value">${children.length ? children.join('<br>') : '—'}</div></div>
         <div class="card-field"><div class="card-label">Заўвагі</div><div class="card-value">${data.notes ? data.notes : '—'}</div></div>
+        ${renderScanLink(data.scanLink)}
       `;
     }
 
@@ -169,6 +188,7 @@ declare(strict_types=1);
           <div class="card-field"><div class="card-label">Гады</div><div class="card-value">${[data.year, data.divorceYear].filter(Boolean).join(' – ') || '—'}</div></div>
           <div class="card-field"><div class="card-label">Месца</div><div class="card-value">${data.place || '—'}</div></div>
           <div class="card-field"><div class="card-label">Заўвагі</div><div class="card-value">${data.notes || '—'}</div></div>
+          ${renderScanLink(data.scanLink)}
         ` : ''}
       `;
     }

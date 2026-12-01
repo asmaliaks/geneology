@@ -103,6 +103,7 @@ foreach ($persons as $p) {
             'isFocal' => in_array((int) $p['id'], $focalIds, true),
             'presumably' => filter_var($p['presumably'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'notes' => $p['notes'],
+            'scanLink' => $p['scan_link'],
         ],
     ];
 
@@ -142,6 +143,7 @@ foreach ($marriages as $m) {
             'status' => $m['status'],
             'place' => $m['place'] ?? $m['registration_place'],
             'notes' => $m['notes'],
+            'scanLink' => $m['scan_link'],
         ],
     ];
 }
