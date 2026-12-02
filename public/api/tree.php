@@ -104,6 +104,7 @@ foreach ($persons as $p) {
             'presumably' => filter_var($p['presumably'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'notes' => $p['notes'],
             'scanLink' => $p['scan_link'],
+            'entryNr' => $p['entry_nr'] ?? null,
         ],
     ];
 
@@ -144,6 +145,7 @@ foreach ($marriages as $m) {
             'place' => $m['place'] ?? $m['registration_place'],
             'notes' => $m['notes'],
             'scanLink' => $m['scan_link'],
+            'entryNr' => $m['entry_nr'] ?? null,
         ],
     ];
 }

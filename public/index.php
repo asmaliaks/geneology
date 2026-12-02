@@ -153,7 +153,8 @@ declare(strict_types=1);
                 const yrs = [e.data('year'), e.data('divorceYear')].filter(Boolean).join('–');
                 const st = e.data('status') ? ` (${e.data('status')})` : '';
                 const pl = e.data('place') ? `, ${e.data('place')}` : '';
-                return `${spouse}${yrs ? ` [${yrs}]` : ''}${st}${pl}`;
+                const entryNr = e.data('entryNr') ? `, № запісу: ${e.data('entryNr')}` : '';
+                return `${spouse}${yrs ? ` [${yrs}]` : ''}${st}${pl}${entryNr}`;
             });
 
         const badges = [
@@ -170,6 +171,7 @@ declare(strict_types=1);
         <div class="card-field"><div class="card-label">Месца нараджэння</div><div class="card-value">${data.birthPlace || '—'}</div></div>
         <div class="card-field"><div class="card-label">Месца смерці</div><div class="card-value">${data.deathPlace || '—'}</div></div>
         <div class="card-field"><div class="card-label">Пол</div><div class="card-value">${data.gender || 'U'}</div></div>
+        <div class="card-field"><div class="card-label">Нумар/ы запісу ў дакуменце</div><div class="card-value">${data.entryNr || '—'}</div></div>
         <div class="card-field"><div class="card-label">Бацькі</div><div class="card-value">${incomingParents.length ? incomingParents.join('<br>') : '—'}</div></div>
         <div class="card-field"><div class="card-label">Шлюбы / партнёры</div><div class="card-value">${marriages.length ? marriages.join('<br>') : '—'}</div></div>
         <div class="card-field"><div class="card-label">Дзеці</div><div class="card-value">${children.length ? children.join('<br>') : '—'}</div></div>
@@ -190,6 +192,7 @@ declare(strict_types=1);
           <div class="card-field"><div class="card-label">Статус</div><div class="card-value">${data.status || '—'}</div></div>
           <div class="card-field"><div class="card-label">Гады</div><div class="card-value">${[data.year, data.divorceYear].filter(Boolean).join(' – ') || '—'}</div></div>
           <div class="card-field"><div class="card-label">Месца</div><div class="card-value">${data.place || '—'}</div></div>
+          <div class="card-field"><div class="card-label">Нумар/ы запісу ў дакуменце</div><div class="card-value">${data.entryNr || '—'}</div></div>
           <div class="card-field"><div class="card-label">Заўвагі</div><div class="card-value">${data.notes || '—'}</div></div>
           ${renderScanLink(data.scanLink)}
         ` : ''}
